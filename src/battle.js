@@ -1,3 +1,6 @@
+import {select,initial,assign,price,quote,edge,material,refine,pattern,validOrders} from './orders.js'
+import {travel} from './roads.js'
+export {laneX} from './roads.js'
 import {mix,clamp,cores,laneNames,goals} from './factories.js'
 import {chapters} from './chronicle.js'
 export const HZ=10, STEP=.1, PULSE=100, END=1800
@@ -5,9 +8,9 @@ export const count=(list,x)=>list.reduce((n,v)=>n+Number(v===x),0)
 export const bonus=(p,i)=>p.relics.filter(id=>id%6===i).length
 export const factoryCost=(l)=>[28,49,76][l]||0
 export function design(r,p,k){let [b,w]=p.built[k];return r.designs[k*12+b*3+w]}
-export function moldCost(r,p,k){return design(r,p,k).cost-(k===4&&p.path[4]&&p.talents[4][1]?2:0)}
+export function moldCost(r,p,k){return price(r,p,pattern(p,k))}
 export function plant(r,s){let [d,sm,a]=s.line;return r.plants[d*48+sm*12+a*4+Math.min(3,count(s.buffs,0))]}
-export const laneX=(l,z,f)=>(l-1)*4+f.bend*Math.cos(z*.55)+.15*Math.sin(z*.84+l*5)
+
 export function newBattle(r,p,id,index=0,buffs=[],line=[0,0,0,0],prior=null,trial=0){
  let m=r.missions[id],f=m.fronts[index],max=1000+250*count(buffs,5)
  let s={id,index,buffs,line:[...line],prior:prior||{kills:0,ore:0,forged:0,breaches:0,bosses:0,integrity:1,fails:0,relic:false,marks:0},trial,
@@ -19,6 +22,7 @@ export function newBattle(r,p,id,index=0,buffs=[],line=[0,0,0,0],prior=null,tria
    let hp=Math.round((side?200+f.c*18:270)*(f.mut===1?1.4:1))
    s.towers.push({side,l,x:l,z:side?-5.9:5.9,hp,max:hp,cd:l*4,id:-(l+1+side*3),tower:true,flash:0})
  }
+ s.orders=initial(p,s.lane);select(s,s.lane)
  s.next=forecast(s,f)
  return s
 }
@@ -33,7 +37,7 @@ function forecast(s,f){
   if(f.style===1)lane=(place+i)%3
   if(f.style===2&&i%3)lane=priority.indexOf(Math.min(...priority))
   if(f.style===3&&i%2)lane=s.lane
-  if(f.c>=2&&i%4===3)core=(s.k+4)%5
+  if(f.c>=2&&i%4===3)core=(s.orders[lane][0]+4)%5
   if(f.goal==='R'&&i%3===1)lane=f.lane
  }
  let n=2+(i%4===3?1:0)+Number(f.c>=3&&i%3===0)+Number(f.c>=7&&i%3!==0)+Number(s.difficulty===2&&i%2===1)+Math.floor(s.trial/4)
@@ -46,6 +50,10 @@ export function engineBattle(r,profile,state,fx=()=>{}){
  let s=state, p=profile,m,f
  const connect=()=>{m=r.missions[s.id];f=m.fronts[s.index]}
  connect()
+ // Expand the single-core order on older checkpoints without changing deployed troops.
+ if(!validOrders(s.orders))s.orders=[0,1,2].map(()=>pattern(p,s.k))
+ select(s,s.lane)
+ if(!s.trial)p.loadout=s.orders.map(v=>[...v])
  const effect=(kind,a,b,c)=>fx(kind,a,b,c)
  const gain=v=>{s.heat=Math.min(100,s.heat+v*(1+.35*count(s.buffs,3)+bonus(p,3)*.03))}
  const at=(l,z)=>({x:l,l,z})
@@ -82,17 +90,15 @@ export function engineBattle(r,profile,state,fx=()=>{}){
     s.raid={lane:(f.rich+s.id+s.index+(j===11?1:0))%3,end:s.tick+300,progress:0,kind:j===5?'Supply':'Repair'}
     effect('toast',s.raid.kind+' train • seize '+laneNames[s.raid.lane].toLowerCase()+' mine')
    }
-   const {limit}=plant(r,s),d=design(r,p,s.k),cost=moldCost(r,p,s.k)
-   let n=Math.min(limit+(s.over>0?1:0),Math.floor(s.metal/cost))
-   // A reserve mold keeps a depleted line moving without charging for a paid pattern.
-   if(n===0){spawn(0,s.lane,0,0,0,'reserve');effect('toast','Reserve stone guard')}
-   else for(let i=0;i<n;i++){
-     let l=s.form===0?(s.lane+i)%3:s.form===1?s.lane:i<2?s.lane:(s.lane+1+i%2)%3
-     let k=s.k,b=d.b,w=d.w
-     s.metal-=cost
+   const bill=quote(r,p,s,plant(r,s))
+   if(!bill.orders.length){spawn(0,s.lane,0,0,0,'reserve');effect('toast','Free Stone guard · no ingots spent')}
+   for(let [i,{l,item:[k,b,w]}] of bill.orders.entries()){
      spawn(0,l,k,b,w,i===0&&s.temper?'champion':'',i)
-     if(!i&&k===4&&p.path[4]&&p.talents[4][1]>=2)spawn(0,l,k,1,0,'bud')
    }
+   s.metal=bill.left
+   if(bill.orders[0]?.item[0]===4&&p.path[4]&&p.talents[4][1]>=2&&s.units.length<80)spawn(0,bill.orders[0].l,4,1,0,'bud')
+   s.bill={time:s.tick,count:bill.count,paid:bill.paid,cost:bill.cost,n:bill.orders.length}
+   effect('invoice',s.bill)
    for(let i=0;i<next.n;i++){
      const l=i===0||i===3?next.lane:(next.lane+(j%2?i:3-i)+12)%3
      let elite=(j===5||j===11||j>=16)&&i<2&&s.id>0
@@ -115,11 +121,9 @@ export function engineBattle(r,profile,state,fx=()=>{}){
    let plantData=plant(r,s)
    const q=s.tick%100
    if(q%10===0){
-     let ore=plantData.flow/10
-     for(let l=0;l<3;l++)if(s.nodes[l]>=1)ore+=(l===f.rich?.65:.42)*(f.mut===2?2:1)
-     s.raw=Math.min(110,s.raw+ore);s.ore+=ore
-     const ingots=Math.min(s.raw,plantData.capacity/10)
-     s.raw-=ingots;s.metal=clamp(s.metal+ingots,0,170)
+     const minted=refine(s.raw,s.metal,material(s,f,plantData),plantData.capacity)
+     s.raw=minted.raw;s.metal=minted.metal;s.ore+=minted.ore
+     if(minted.ingots>0)effect('smelt',minted.ingots)
      gain(1.5); if(s.shield)s.shield--
      if(s.over)s.over--
    }
@@ -194,7 +198,7 @@ export function engineBattle(r,profile,state,fx=()=>{}){
    if(!side&&s.over)power*=1.25
    if(!tower){
      if(b.tower)power*=a.k===1&&a.branch&&a.t?1.6:1
-     else if((a.k+1)%5===b.k)power*=1.38
+     else power*=edge(a.k,b.k)
      if(a.w===0)power*=1.07
      a.hits++
      if(a.k===3||a.k===1&&a.branch&&a.t===3||a.k===2&&!a.branch&&a.t===3)area(b,1-side,a.k===3&&a.t&&!a.branch?2.25:1.5,power*.45,b)
@@ -231,7 +235,10 @@ export function engineBattle(r,profile,state,fx=()=>{}){
      a.moving=false
      if(a.stun){a.stun--;continue}
      const dir=a.side?1:-1,dx=a.l-a.x
-     if(Math.abs(dx)>.005){a.x+=clamp(dx,-.069,.069);a.moving=true}
+     if(Math.abs(dx)>.005){
+       const lateral=f.cut.some(z=>Math.abs(z-a.z)<.85)?.15:.069
+       a.x+=clamp(dx,-lateral,lateral);a.moving=true
+     }
      let foe=null,nearest=a.range+.01
      if(a.type!=='cart'&&Math.abs(dx)<.5){
        for(let b of by[1-a.side]){
@@ -245,7 +252,7 @@ export function engineBattle(r,profile,state,fx=()=>{}){
      if(foe){if(a.cd===0)attack(a,foe)}
      else{
        let speed=a.speed*(a.slow?.52:1)*(Math.abs(dx)>.05?.45:1)*(f.mut===8&&a.l===1?.62:1)
-       let advance=speed*STEP
+       let advance=speed*STEP*travel(f,a.z,a.l)
        for(let b of by[a.side])if(b!==a&&Math.abs(b.x-a.x)<.22&&Math.abs(b.offset-a.offset)<.14&&b.hp>0&&(b.z-a.z)*dir>0&&(b.z-a.z)*dir<.66)advance=Math.min(advance,Math.max(0,(b.z-a.z)*dir-.57))
        if(a.type==='cart'&&s.towers[3+a.l].hp>0&&a.z< -4.9)advance=0
        if(advance>.002){a.z+=advance*dir;a.steps+=advance;a.moving=true}
@@ -257,7 +264,7 @@ export function engineBattle(r,profile,state,fx=()=>{}){
        }else{
          if(a.type==='cart'){s.deliveries++;effect('toast','Carrier secured')}
          else {s.breaches++;gain(4);s.metal=Math.min(170,s.metal+2);if(s.breaches===s.gate)effect('breach',a)}
-         a.reached=true;a.hp=0;effect('score',a)
+         a.reached=true;a.hp=0;effect('score',a,null,a.type==='cart'?0:2)
        }
      }
    }
@@ -266,7 +273,7 @@ export function engineBattle(r,profile,state,fx=()=>{}){
  function settle(){
    for(let t of s.towers)if(t.hp<=0&&!t.down){
      t.down=true;t.hp=0;effect('death',t)
-     if(t.side){s.broken++;s.metal=Math.min(170,s.metal+10);gain(8)}
+     if(t.side){effect('reward',t,null,10);s.broken++;s.metal=Math.min(170,s.metal+10);gain(8)}
    }
    for(let a of s.units)if(a.hp<=0&&!a.reached&&!a.died){
      a.died=true
@@ -278,7 +285,7 @@ export function engineBattle(r,profile,state,fx=()=>{}){
    const occupied=[0,0,0]
    for(let a of s.units){
      if(Math.abs(f.nodes[a.l]-a.z)<1.75&&Math.abs(a.l-a.x)<.5)occupied[a.l]+=a.side?-1:1
-     if(!s.relic&&m.relic&&!a.side&&a.z< -2.35&&a.l===m.relic.lane&&m.relic.front===s.index&&!p.relics.includes(s.id)&&!s.trial){
+     if(!s.relic&&m.relic&&!a.side&&a.z<Math.min(-2.35,f.nodes[m.relic.lane]-.55)&&a.l===m.relic.lane&&m.relic.front===s.index&&!p.relics.includes(s.id)&&!s.trial){
        s.relic=true;effect('relic',m.relic.name)
      }
    }
@@ -312,17 +319,17 @@ export function engineBattle(r,profile,state,fx=()=>{}){
     case 'temper':
        if(s.temper||s.tick%100<80||s.wave>=18)return false
        s.temper=true;s.metal=Math.min(170,s.metal+4);gain(4);effect('upgrade');return true
-    case 'lane':s.lane=value;break
-    case 'core':s.k=value;p.core=value;break
+    case 'lane':return select(s,value)
+    case 'core':return assign(p,s,value,more)
     case 'form':s.form=(s.form+1)%3;break
     case 'shift':{
       let unit=s.units.find(a=>a.id===value&&!a.side);if(!unit)return false
       let from=unit.l
       for(let a of s.units)if(!a.side&&a.l===from&&Math.abs(a.z-unit.z)<=2.4&&a.type!=='cart'){a.l=more;a.z=Math.max(a.z,-5.25)}
-      s.lane=more;effect('rally',at(more,unit.z));break
+      select(s,more);effect('rally',at(more,unit.z));break
     }
     case 'upgrade':{let n=s.line[value],cost=factoryCost(n);if(n>=(value===2?2:3)||s.metal<cost)return false
-     s.line[value]++;s.metal-=cost;effect('upgrade');break}
+     s.line[value]++;s.metal-=cost;effect('upgrade',value,cost);break}
     case 'blast':if(s.heat<36)return false
       s.heat-=36
       for(let a of s.units)if(a.side&&a.l===s.lane){hit(a,61+f.c*2);a.stun=a.type==='boss'?5:11}

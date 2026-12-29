@@ -1,3 +1,4 @@
+import {landscape,crossing} from './roads.js'
 import {createEngine} from 'nexusengine'
 import {chapters} from './chronicle.js'
 import Campaign from './rules/Campaign.nexus'
@@ -11,12 +12,14 @@ import Presentation from './rules/Presentation.nexus'
 import Archive from './rules/Archive.nexus'
 
 export const cores=[
- ['Stone','#ebbe79',150,15,.98,8,'Fortified front line','Fortress','Juggernaut'],
- ['Iron','#a5cae2',104,23,1.2,8,'Quick melee strikes','Berserker','Siege Engine'],
- ['Crystal','#bb9cff',77,19,1,10,'Long range • slows','Arcanist','Spellcaster'],
- ['Lava','#ff794d',96,19,.97,10,'Explosive area hits','Destroyer','Volcanic Titan'],
- ['Nature','#8ee796',95,13,1.08,9,'Restores nearby allies','Restorer','Summoner']
+ ['Stone','#ebbe79',150,15,.98,8,'Absorbs hits and holds mines','Fortress','Juggernaut'],
+ ['Iron','#a5cae2',104,23,1.2,8,'Fast attacks break single targets','Berserker','Siege Engine'],
+ ['Crystal','#bb9cff',77,19,1,10,'Slows runners from long range','Arcanist','Spellcaster'],
+ ['Lava','#ff794d',96,19,.97,10,'Splash damage clears groups','Destroyer','Volcanic Titan'],
+ ['Nature','#8ee796',95,13,1.08,9,'Heals allies fighting together','Restorer','Summoner']
 ]
+export const roles=['Tank','Duelist','Sniper','Blaster','Healer']
+export const counter=k=>(k+4)%5
 export const bodies=[['Guard','Balanced armor',1,1,1,0],['Runner','Fast flanker',.78,.98,1.55,-1],['Bastion','Heavy armor',1.68,1.04,.73,3],['Atlas','Siege frame',1.18,1.42,.89,4]]
 export const tools=[['Hammer','Crush armor',1,.92,1.1,0],['Lance','Reach past guards',.85,1.75,.94,1],['Mortar','Ranged volley',1.08,3.55,1.62,2]]
 export const traits=[
@@ -36,7 +39,7 @@ export const blessings=[['Gilded drill','+6 ore per pulse'],['Tempered plate','+
 export const bonusNames=['Starting ingots','Unit health','Damage','Heat gain','Tower damage']
 export const mix=(n)=>{n=(n^61)^(n>>>16);n=Math.imul(n^(n>>>4),0x27d4eb2d);return ((n^(n>>>15))>>>0)/4294967296}
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-export function fresh(){return {unlocked:0,wins:{},relics:[],talents:cores.map(()=>[0,0]),path:[0,0,0,0,0],built:cores.map(()=>[0,0]),core:0,records:{kills:0,forged:0,bosses:0,ore:0,fronts:0},endless:0,seen:false,difficulty:1,opts:{music:true,sound:true,motion:true,contrast:false},checkpoint:null}}
+export function fresh(){return {loadout:null,unlocked:0,wins:{},relics:[],talents:cores.map(()=>[0,0]),path:[0,0,0,0,0],built:cores.map(()=>[0,0]),core:0,records:{kills:0,forged:0,bosses:0,ore:0,fronts:0},endless:0,seen:false,difficulty:1,opts:{music:true,sound:true,motion:true,contrast:false},checkpoint:null}}
 export const tuition=[1,3,5]
 export const points=p=>Object.values(p.wins).reduce((x,y)=>x+y,0)-p.talents.flat().reduce((x,y)=>x+y*y,0)
 export const goalTarget=(g,c)=>({H:180,K:16+2*c,C:84+10*c,M:374+c*19,E:c<4?1:c<8?2:3,T:c<3?1:2,R:31+4*c,A:6+c,B:1})[g]
@@ -44,8 +47,9 @@ const ops={
  chapter:p=>{let c=Math.floor(p.id/6),j=p.id%6,[name,route,story]=chapters[c].jobs[j];return {...p,c,j,name,route,story,seed:8723+p.id*933}},
  goals:p=>({...p,fronts:Array.from(p.route,(goal,i)=>({i,goal,target:goalTarget(goal,p.c),lane:(p.j+p.c+2*i)%3,mut:p.id===0?0:(p.id*7+i*3+p.c)%10,seed:p.seed+17*i}))}),
  march:p=>({...p,seconds:180,pulse:10,parts:4}),
- layout:p=>({...p,bend:(mix(p.seed)*1.45-.72),bridge:Math.floor(mix(p.seed+1)*3),ruin:mix(p.seed+9)>.5}),
- veins:p=>({...p,rich:Math.floor(mix(p.seed+7)*3),nodes:[-1,0,1].map((n,i)=>(mix(p.seed+3+i)-.5)*2.3)}),
+ layout:p=>({...p,road:landscape(p.c,(p.j+p.i)%2),bridge:(p.c+p.i)%3,ruin:mix(p.seed+9)>.5}),
+ routes:p=>({...p,fast:(p.c+p.j+2*p.i)%3,cut:[-3.55,3.55]}),
+ veins:p=>({...p,rich:(p.fast+1+Math.floor(mix(p.seed+1)*2))%3,nodes:[0,1,2].map(l=>crossing(l,p)+(mix(p.seed+l+3)-.5)*.42)}),
  weather:p=>({...p,storm:Math.floor(mix(p.seed+8)*3),hazardEvery:p.mut===5?200:400}),
  core:p=>{let [name,color,hp,power,speed,cost,role]=cores[p.k];return {...p,name,color,hp,power,speed,cost,role}},
  hull:p=>{let b=bodies[p.b];return {...p,hp:Math.round(p.hp*b[2]),power:p.power*b[3],speed:p.speed*b[4],cost:p.cost+b[5]}},
@@ -67,7 +71,7 @@ const ops={
 }
 export async function foundry(){
  const registry={}
- for(const [name,operation] of Object.entries(ops))registry['forge.'+name]={id:'forge.'+name,version:'1',pure:true,fingerprint:'GolemFactory/'+name+'/1',inputs:{p:'object'},outputs:{result:'object'},execute:({p})=>({result:operation(p)})}
+ for(const [name,operation] of Object.entries(ops))registry['forge.'+name]={id:'forge.'+name,version:'1',pure:true,fingerprint:'GolemFactory/'+name+'/2',inputs:{p:'object'},outputs:{result:'object'},execute:({p})=>({result:operation(p)})}
  const engine=createEngine({sequence:{resolve:id=>registry[id]},tick:{maxDelta:.1}})
  const docs={Campaign,World,Forge,Evolution,Relic,Offensive,Foundry,Presentation,Archive}
  const prepared=Object.fromEntries(Object.entries(docs).map(([k,v])=>[k,engine.n.sequence.prepare(v)]))

@@ -34,7 +34,8 @@ for(let m of r.missions){
     let lane=relic?m.relic.lane:(f.goal==='R'?f.lane:f.goal==='E'?1:s.next.lane)
     if(t%100===0){
       b.play('lane',lane)
-      if(!s.line[0]&&s.metal>=37)b.play('upgrade',0)
+      if(f.goal==="M"&&s.line[0]===1&&s.metal>=49)b.play("upgrade",0)
+      else if(!s.line[0]&&s.metal>=37)b.play('upgrade',0)
       else if(s.line[1]===0&&s.metal>48)b.play('upgrade',1)
       else if(!s.line[2]&&s.metal>53)b.play('upgrade',2)
       else if(s.line[0]<2&&s.metal>70)b.play('upgrade',0)
@@ -43,10 +44,12 @@ for(let m of r.missions){
       let kind=s.wave%4===0?0:s.wave%4===1?2:s.wave%4===2?1:3
       if(['E','R','A','B'].includes(f.goal)&&s.wave%3)kind=0
       if(s.wave%3===1&&s.metal>35)kind=2
+      if(f.goal==='M'&&lane===s.next.lane)kind=(s.next.core+4)%5
       b.play('core',kind)
       let formation=(f.goal==='E'||f.goal==='R'||relic||f.goal==='A')?2:0
       while(s.form!==formation)b.play('form')
     }
+    if(t%100===87)b.play('temper')
     if(t%25===0){
       if(s.hp<=800&&s.heat>=45)b.play('repair')
       else if(s.heat>=55&&s.units.some(u=>u.side)){

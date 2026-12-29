@@ -1,3 +1,5 @@
+import {sunlight,paintLand} from './src/light.js'
+import {landscape} from './src/roads.js'
 import {T,PI,TAU,cores,Batch,turret,figure,gold,bronze,char,dark,slate,aqua,red,ivory} from './src/models.js'
 const canvas=document.createElement('canvas')
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
@@ -5,7 +7,7 @@ const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,600)
 const sun=new T.DirectionalLight(0xffe4c1,2.68);sun.position.set(-12,20,10)
 const fill=new T.HemisphereLight(0xfff4e0,0x657798,1.46)
 const rim=new T.DirectionalLight(0xafffff,1.25);rim.position.set(3,4,-6)
-scene.add(sun,fill,rim)
+scene.add(sun,fill,rim);sunlight(renderer,sun,fill,rim)
 const group=new T.Group();scene.add(group)
 const batch=new Batch(group,true),b=batch.add.bind(batch)
 const frameWidth=6,cols=18,rows=20,pitch=.760945,cos=.648848
@@ -39,17 +41,18 @@ window.bake=(mode)=>{
 import {terrain,chapters,color} from './src/models.js'
 window.landscape=idx=>{
  batch.clear()
- const field={c:idx,bend:0,bridge:idx%3,nodes:[0,0,0],emptyMine:true,seed:8723+933*idx*6}
+ sunlight(renderer,sun,fill,rim,idx)
+ const field={c:idx,road:landscape(idx),cut:[-3.55,3.55],bridge:idx%3,nodes:[0,0,0],emptyMine:true,seed:8723+933*idx*6}
  terrain(batch,field);batch.end()
- renderer.setSize(640,762,false)
+ renderer.setSize(788,996,false)
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
  Object.assign(sun.shadow.camera,{near:.5,far:51,left:-13,right:13,top:13,bottom:-13})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00055;sun.shadow.normalBias=.052
  group.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.castShadow=o.receiveShadow=true})
- rim.color.set(chapters[idx].color)
+ rim.color.set('#d6f3ff')
  scene.background=color(chapters[idx].edge)
  cam.left=-7.35;cam.right=7.35;cam.top=8.75;cam.bottom=-8.75;cam.position.set(0,27,22.36);cam.lookAt(0,0,-.64);cam.updateProjectionMatrix()
- renderer.render(scene,cam)
- return canvas.toDataURL('image/webp',.91).split(',')[1]
+ paintLand(renderer,scene,group,cam,sun,field)
+ return canvas.toDataURL('image/webp',.946).split(',')[1]
 }

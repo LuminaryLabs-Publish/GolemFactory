@@ -5,7 +5,7 @@ function image(name){
 let poses=null
 export function preparePoses(field,f,preview){
  if(!poses)poses=[image('pose-0'),image('pose-1'),null,null,null,image('pose-5')]
- if(!preview&&!field.renderer)field.back=image('valley-'+f.c)
+ if(!preview&&field.baked)field.back=image('valley-'+f.c)
 }
 export function available(){return poses&&[0,1,5].every(i=>poses[i].complete&&poses[i].naturalWidth)}
 function sprite(g,atlas,id,pose,x,y,w,h){
@@ -18,9 +18,12 @@ export function posePreview(field,a){
 }
 export function drawPoses(field,s,t,dt){
  const {ctx:g,w,h,f,zoom}=field,dx=w/14.7*zoom,dy=h/17.5*zoom
- if(!field.renderer){
+ if(field.baked){
     if(!field.back.complete||!field.back.naturalWidth)return field.map(s,{ground:'#32434a',path:'#bba581'})
+    g.save()
+    if(f.road.mirror){g.translate(w,0);g.scale(-1,1)}
     g.drawImage(field.back,w*(1-zoom)/2,h*(1-zoom)/2,w*zoom,h*zoom)
+    g.restore()
  }
  g.save()
  const oval=(x,y,rx,ry,fill,stroke)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
@@ -48,7 +51,15 @@ export function drawPoses(field,s,t,dt){
    let [x,y]=a.tower?field.position(a,0):field.project(smooth.x,smooth.z,0)
    x+=(a.offset||0)*dx
    let pose=a.tower?(a.down?2:0)+a.side:a.swing?4:a.moving?Math.floor(smooth.steps*5.1/(PI/2))%4:5
-   if(!a.tower)oval(x+.11*dx,y-.08*dy,(boss?1.1:.79)*dx,.41*dy,'#11141e69',!a.side&&s.shield?aqua:boss?red:null)
+   if(!a.tower){
+     let span=(boss?1.18:.89)*dx
+     g.save()
+     g.translate(x+.18*dx,y+.14*dy);g.scale(1,.57)
+     let shade=g.createRadialGradient(0,0,.15*span,0,0,span)
+     shade.addColorStop(0,'#070e1ab0');shade.addColorStop(1,'#070e1a00')
+     g.fillStyle=shade;g.fillRect(-span,-span,span*2,span*2);g.restore()
+     if(boss||!a.side&&s.shield)oval(x,y,span,.41*dy,'#11141e30',boss?red:aqua)
+   }
    const offset=(special?2.25:1.05)*.648*scale
    sprite(g,atlas,id,pose,x,y-dy*offset,cell*dx*scale,cell*dy*scale)
    if(a.flash>0&&!a.down)oval(x,y-dy*.72,dx*.46,dy*.42,'#fff2b990')

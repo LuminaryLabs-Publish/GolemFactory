@@ -14,11 +14,19 @@
       }
     },
     {
+      "id": "routes",
+      "use": "forge.routes",
+      "version": "1",
+      "bind": {
+        "p": "layout.result"
+      }
+    },
+    {
       "id": "veins",
       "use": "forge.veins",
       "version": "1",
       "bind": {
-        "p": "layout.result"
+        "p": "routes.result"
       }
     },
     {

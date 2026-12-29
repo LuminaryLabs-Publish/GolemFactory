@@ -1,3 +1,3 @@
-{"mode":"std","steps":432000,"seconds":43200,"won":240,"missions":60,"relics":50,"missed":[],"unlocked":59,"bossKills":10,"stars":180,"maxUnits":24,"failures":0,"examples":[]}
-{"mode":"story","steps":432000,"seconds":43200,"won":240,"missions":60,"relics":50,"missed":[],"unlocked":59,"bossKills":10,"stars":180,"maxUnits":23,"failures":0,"examples":[]}
-{"mode":"hard","steps":432000,"seconds":43200,"won":240,"missions":60,"relics":50,"missed":[],"unlocked":59,"bossKills":10,"stars":179,"maxUnits":27,"failures":0,"examples":[]}
+{"mode":"std","steps":432000,"seconds":43200,"won":240,"missions":60,"relics":50,"missed":[],"unlocked":59,"bossKills":10,"stars":180,"maxUnits":26,"failures":0,"examples":[]}
+{"mode":"hard","steps":432000,"seconds":43200,"won":240,"missions":60,"relics":50,"missed":[],"unlocked":59,"bossKills":10,"stars":180,"maxUnits":30,"failures":0,"examples":[]}
+{"mode":"story","steps":432000,"seconds":43200,"won":240,"missions":60,"relics":50,"missed":[],"unlocked":59,"bossKills":10,"stars":180,"maxUnits":28,"failures":0,"examples":[]}

@@ -1,3 +1,5 @@
+import {sunlight,paintLand} from './light.js'
+import {roadAt} from './roads.js'
 import {preparePoses,available,drawPoses,posePreview} from './poses.js'
 import {T,chapters,mix,clamp,cores,laneX,TAU,PI,gold,bronze,char,slate,dark,aqua,red,ivory,onyx,color,Batch,terrain,turret,figure,forgeSet} from './models.js'
 export class Field{
@@ -15,7 +17,7 @@ export class Field{
      this.renderer.outputColorSpace=T.SRGBColorSpace
     }
    }catch(e){console.warn('Using illustrated map view',e)}
-   this.ctx=this.hud.getContext('2d')
+   this.ctx=this.hud.getContext('2d',{willReadFrequently:this.software===true})
    this.landscape=new T.Group();this.actors=new T.Group()
    this.scene.add(this.landscape,this.actors)
    this.static=new Batch(this.landscape,false);this.live=new Batch(this.actors,true)
@@ -23,36 +25,29 @@ export class Field{
    const fill=new T.HemisphereLight(0xfff4e0,0x657798,1.46)
    const rim=new T.DirectionalLight(0xafffff,1.2);rim.position.set(3,4,-6)
    this.scene.add(this.sun,fill,rim)
-   this.sun.shadow.mapSize.set(1024,1024)
-   Object.assign(this.sun.shadow.camera,{near:.5,far:51,left:-13,right:13,top:13,bottom:-13})
-   this.sun.position.set(-12,20,10);this.sun.shadow.camera.updateProjectionMatrix()
-   this.sun.shadow.bias=-.00055;this.sun.shadow.normalBias=.052
-   if(this.renderer){
-    this.renderer.shadowMap.enabled=true
-    this.renderer.shadowMap.type=T.PCFShadowMap
-    this.renderer.shadowMap.autoUpdate=false
-   }
-   this.rim=rim
+   this.fill=fill;this.rim=rim
    this.smooth=new Map();this.fx=[];this.yaw=-.37;this.zoom=1;this.pan=0;this.detail=1
  }
- attach(el,f,preview=false){
-    this.el=el;this.drag=null;el.prepend(this.floor,this.canvas,this.hud);this.floor.hidden=preview||!this.renderer;this.cached=null;this.actors.visible=true;this.landscape.visible=true;this.f=f;this.preview=preview;this.smooth.clear();this.fx=[]
-    if(!this.renderer||this.software)preparePoses(this,f,preview)
-    if(!this.renderer&&!preview)this.f={...f,bend:0}
+ attach(el,f,preview=false,mode=0){
+    this.baked=!this.renderer||(!preview&&(mode===2||(!mode&&this.software)))
+    if(this.renderer)sunlight(this.renderer,this.sun,this.fill,this.rim,f?.c||0)
+    this.el=el;this.drag=null;el.prepend(this.floor,this.canvas,this.hud);this.floor.hidden=preview||this.baked;this.cached=null;this.actors.visible=true;this.landscape.visible=true;this.f=f;this.preview=preview;this.smooth.clear();this.fx=[]
+    if(this.baked||this.software)preparePoses(this,f,preview)
+
     this.canvas.hidden=false
     this.w=-1;this.cam.zoom=1;this.zoom=1;this.pan=0
-    if(this.renderer){
+    if(!this.baked){
       this.static.clear();this.live.clear()
       if(preview){
        forgeSet(this.static);this.scene.background=null;this.scene.fog=new T.FogExp2(0x0c131e,.046)
-       this.cam.position.set(0,4.9,10);this.cam.lookAt(0,1.81,0)
+       this.cam.position.set(0,4.9,10);this.cam.lookAt(0,1.96,0)
       }else{
        terrain(this.static,f);this.scene.background=color(chapters[f.c].edge);this.scene.fog=null
        this.cam.position.set(0,27,22.36);this.cam.lookAt(0,0,-.64)
       }
       this.static.end()
-      this.rim.color.set(preview?'#a2faff':chapters[f.c].color)
-      this.rim.intensity=preview?2.3:1.25
+      this.rim.color.set(preview?'#b7fbff':'#d6f3ff')
+      this.rim.intensity=preview?1.23:.85
       this.sun.castShadow=!preview
       this.landscape.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.castShadow=o.receiveShadow=true})
     }
@@ -64,11 +59,11 @@ export class Field{
     this.w=w;this.h=h;this.cached=null
     const cpu=this.software||!this.renderer
     let px=Math.min(2,Math.max(1.35,window.devicePixelRatio),(cpu?720:1080)/w),glpx=Math.min(px,1.65)*this.detail
-    const budgetPx=(this.fpsLow||cpu&&w>600)&&!this.preview?Math.min(px,512/w):px;this.hud.width=Math.round(w*budgetPx);this.hud.height=Math.round(h*budgetPx)
+    const budgetPx=(this.fpsLow||cpu&&w>600)&&!this.preview?Math.min(px,600/w):px;this.hud.width=Math.round(w*budgetPx);this.hud.height=Math.round(h*budgetPx)
     this.ctx.setTransform(budgetPx,0,0,budgetPx,0,0)
     if(this.renderer){
-     this.renderer.setSize(Math.round(w*glpx),Math.round(h*glpx),false)
-     let hh=this.preview?2.38:8.75,ww=this.preview?hh*w/h:7.35
+     if(!this.baked)this.renderer.setSize(Math.round(w*glpx),Math.round(h*glpx),false)
+     let hh=this.preview?2.86:8.75,ww=this.preview?hh*w/h:7.35
      this.cam.left=-ww;this.cam.right=ww;this.cam.top=hh;this.cam.bottom=-hh;this.cam.updateProjectionMatrix()
     }
  }
@@ -76,7 +71,7 @@ export class Field{
     let x=laneX(l,z,this.f)
     return [this.w*(.5+x/14.7*this.zoom),this.h*(.5+((z+.64-this.pan)*.761-y*.648)*this.zoom/17.5)]
  }
- position(a,y){let p=this.project(a.x+(a.offset||0)*.25,a.z,y);if(a.tower)p[0]+=(a.l===2?1:-1)*this.w*1.11*this.zoom/14.7;return p}
+ position(a,y){let p=this.project(a.x,a.z,y);if(a.offset)p[0]+=a.offset*this.w*this.zoom/14.7;if(a.tower)p[0]+=(a.l===2?1:-1)*this.w*1.11*this.zoom/14.7;return p}
  locate(px,py,s){
    let rect=this.hud.getBoundingClientRect(),x=px-rect.left,y=py-rect.top
    let nearest=null,dist=this.w*.09
@@ -85,11 +80,11 @@ export class Field{
      if(d<dist){nearest=a;dist=d}
    }
    let z=(y/this.h-.5)*17.5/this.zoom/.761-.64+this.pan
-   let lane=clamp(Math.round(((x/this.w-.5)*14.7/this.zoom-this.f.bend*Math.cos(z*.55))/4)+1,0,2)
+   let lane=roadAt((x/this.w-.5)*14.7/this.zoom,z,this.f)
    return {lane,nearest,x,y}
  }
  event(k,a,b,v){
-   if(!this.el||!this.el.isConnected||this.preview||this.fx.length>95)return
+   if(!this.el||!this.el.isConnected||this.preview||this.fx.length>95||!['heal','blast','death','mine','birth','hit','rally','attack','reward','score','storm'].includes(k))return
    if(!a||typeof a!=='object')return
    const p=this.position(a,a.tower?1.48:1),q=k==='attack'?this.position(b,.8):p
    let c=k==='heal'?'#aafa73':k==='mine'||k==='score'?'#ffce55':k==='blast'?'#7cffff':a.side?'#ff724f':'#a8ffff'
@@ -102,7 +97,7 @@ export class Field{
    if(!p.opts.motion)t=0
    g.clearRect(0,0,w,h)
    if(this.preview){
-     if(this.renderer){
+     if(!this.baked){
        batch.begin()
        let {k,b,w:arm}=s
        figure(batch,{id:1,side:0,...s,steps:0,yaw:this.yaw+Math.sin(t*.65)*.15},this.r.skins[k*8+b*2],0,0,t,true)
@@ -111,18 +106,17 @@ export class Field{
      return
    }
    let v=chapters[f.c],b=batch.add.bind(batch)
-   const wantsLite=!this.renderer||p.opts.render===2||(!p.opts.render&&(this.software||this.fpsLow))
+   const wantsLite=this.baked||(!p.opts.render&&this.fpsLow)
    if(wantsLite&&this.renderer&&!available())preparePoses(this,f,false)
    const lite=wantsLite&&available()
-   if(this.canvas.hidden!==lite)this.canvas.hidden=lite
-   if(this.renderer){
+   if(this.canvas.hidden!==(lite||this.baked))this.canvas.hidden=lite||this.baked
+   if(!this.baked){
     batch.begin()
     this.cam.zoom=this.zoom;this.cam.position.z=22.36+this.pan;this.cam.updateProjectionMatrix()
     if(this.cached!==this.zoom){
       this.landscape.visible=true;this.actors.visible=false
       this.scene.background=color(chapters[f.c].edge)
-      this.renderer.shadowMap.needsUpdate=true
-      this.renderer.render(this.scene,this.cam)
+      paintLand(this.renderer,this.scene,this.landscape,this.cam,this.sun,f)
       this.floor.width=this.canvas.width;this.floor.height=this.canvas.height
       this.floor.getContext('2d',{alpha:false}).drawImage(this.canvas,0,0)
       this.cached=this.zoom;this.landscape.visible=false;this.actors.visible=true;this.scene.background=null
@@ -150,11 +144,33 @@ export class Field{
     this.renderer.render(this.scene,this.cam)
     }
    }
-   if(lite)drawPoses(this,s,t,dt);else if(!this.renderer)this.map(s,v)
+   if(lite)drawPoses(this,s,t,dt);else if(this.baked)this.map(s,v)
    // The overlay and hit tests use the same orthographic projection as the battlefield.
    g.save()
    const fs=Math.max(11,w*.031)
    g.textAlign='center';g.textBaseline='middle';g.font='bold '+fs+'px Cond, sans-serif'
+   // A pair of brass arrows is visible on the faster trade road.
+   for(const z of [-4.44,4.44]){
+    const [x,y]=this.project(f.fast,z,.12)
+    g.save();g.translate(x,y);g.rotate(Math.atan((laneX(f.fast,z+.2,f)-laneX(f.fast,z-.2,f))/.4)*-1)
+    g.lineWidth=w*.007;g.strokeStyle='#ffe987';g.shadowColor='#79350c';g.shadowBlur=3
+    for(let n=0;n<2;n++){
+      const d=w*(n-.5)*.014,a=z<0?-1:1
+      g.beginPath();g.moveTo(-w*.021,d+a*4);g.lineTo(0,d-a*1);g.lineTo(w*.021,d+a*4);g.stroke()
+    }
+    g.restore()
+   }
+   if(p.opts.motion){
+    g.save();g.globalAlpha=.57;g.strokeStyle='#fffbce';g.lineWidth=1.1
+    for(let i=0;i<15;i++){
+     const u=(mix(i+97)*13.9-6.95)+Math.sin(t*.51+i)*.15
+     const z=f.road.river+f.road.slope*u+(.15+.65*mix(16*i+4))*f.road.span*(i%2?1:-1)
+     if(Math.abs(u-laneX(roadAt(u,z,f),z,f))<1.1)continue
+     const x=w*(.5+u*this.zoom/14.7),y=this.project(1,z,.05)[1],d=(1+Math.sin(i+t*1.7))*w*.01
+     g.beginPath();g.moveTo(x-d,y);g.lineTo(x+d,y);g.stroke()
+    }
+    g.restore()
+   }
    for(let i=0;i<3;i++){
      let mine=this.project(i,f.nodes[i],.5),bottom=this.project(i,7.3,.4),top=this.project(i,-8.8,1.29)
      if(p.opts.motion){
@@ -176,12 +192,20 @@ export class Field{
      g.beginPath();g.arc(...mine,w*.053,0,TAU);g.lineWidth=1.5;g.strokeStyle='#0f1a2c99';g.stroke()
      if(s.nodes[i]){g.beginPath();g.arc(...mine,w*.054,-PI/2,TAU*Math.abs(s.nodes[i])-PI/2);g.strokeStyle=s.nodes[i]>0?aqua:red;g.lineWidth=2.3;g.stroke()}
      if(s.shell?.lane===i)this.label('DEFEND',mine[0],mine[1]-w*.085,'#ffb394')
-     if(f.goal==='R'&&f.lane===i)this.label('HOLD',mine[0],mine[1]+w*.077,gold)
-     if(i===s.next.lane&&s.wave<18)this.label('▼ '+cores[s.next.core][0].toUpperCase(),top[0],Math.max(36,top[1]+4),'#ffac8f')
+     if(f.goal==='R'&&f.lane===i&&s.progress<f.target)this.label('HOLD',mine[0],mine[1]+w*.077,gold)
+     if(i===s.next.lane&&s.wave<18)this.label('▼ '+cores[s.next.core][0].toUpperCase(),top[0],Math.max(w*.125,top[1]+8),'#ffac8f')
+     if((f.goal==='M'&&i===f.rich||f.goal==='C')&&s.nodes[i]<1&&s.progress<f.target)this.label(i===f.rich?'GOLD':'CLAIM',mine[0],mine[1]+w*.085,'#fff0ae')
+     if(f.goal==='A'&&s.breaches<f.target&&i===s.lane)this.label('↑ GATE',top[0],Math.max(w*.19,top[1]+w*.076),'#ffe3a4')
+     if(s.bill&&s.tick-s.bill.time<16&&s.bill.paid[i]){
+       const a=(s.tick-s.bill.time)/16
+       g.save();g.globalAlpha=Math.min(1,(1-a)*3)
+       this.label('−'+s.bill.paid[i]+'  ×'+s.bill.count[i],bottom[0],bottom[1]-w*.075*(p.opts.motion?a:.5),'#ffdd8a')
+       g.restore()
+     }
    }
    const m=this.r.missions[s.id]
    if(m.relic&&m.relic.front===s.index&&!s.trial&&!s.relic&&!p.relics.includes(s.id)){
-     let [x,y]=this.project(m.relic.lane,-2.35,1)
+     let [x,y]=this.project(m.relic.lane,Math.min(-2.35,f.nodes[m.relic.lane]-.55),1)
      this.label('◆ RELIC',x,y+Math.sin(t*3)*2,'#ffe080')
    }
    for(let a of [...s.towers,...s.units]){
@@ -195,7 +219,8 @@ export class Field{
      if(a.type==='champion')this.label('★',x,y-10,'#ffda72')
      if(a.type==='vanguard')this.label('◆',x,y-10,'#ffb671')
      if(boss)this.label(f.boss,x,Math.max(40,y-16),'#ffbe82')
-     if(cart)this.label('◆',x,y-10,'#ffda52')
+     if(cart)this.label('ESCORT',x,y-10,'#ffda52')
+     if(a.tower&&a.side&&f.goal==='T'&&s.broken<f.target)this.label('TARGET',x,y-11,'#ffd07a')
      if(a.stun||a.burn){g.fillStyle=a.stun?'#b3dfff':'#ffb83c';g.fillText(a.stun?'✦':'♦',x,y-6)}
    }
    if(p.opts.motion){
@@ -209,7 +234,22 @@ export class Field{
     const k=e.k,a=e.age/e.duration,[x,y]=e.p,[u,v]=e.q,progress=Math.min(1,a*2.7)
     g.globalAlpha=1-a
     g.strokeStyle=e.c;g.fillStyle=e.c;g.lineWidth=2
-    if(k==='attack'){
+    if(k==='mine'||k==='reward'||k==='score'&&e.v){
+      this.label(k==='mine'?'+ ORE':('+'+e.v+' INGOTS'),x,Math.max(w*.13,y-a*24),k==='mine'?aqua:gold)
+      if(p.opts.motion){
+        g.save()
+        for(let j=0;j<3;j++){
+          const b=clamp((a-j*.095)/.78,0,1),r=Math.sin(b*PI)
+          g.globalAlpha=Math.min(1,r*3)
+          const xx=x+(w*(k==='mine'?.11:.29)-x)*b+(j-1)*w*.09*r
+          const yy=y+(h-y)*b*b-w*.085*r
+          g.fillStyle=k==='mine'?aqua:'#ffce62'
+          g.shadowBlur=6;g.shadowColor=g.fillStyle
+          g.beginPath();g.moveTo(xx-4,yy);g.lineTo(xx,yy-5);g.lineTo(xx+4,yy);g.lineTo(xx,yy+5);g.fill()
+        }
+        g.restore()
+      }
+    }else if(k==='attack'){
       g.beginPath();g.moveTo(x+(u-x)*progress*.69,y+(v-y)*progress*.69);g.lineTo(x+(u-x)*progress,y+(v-y)*progress);g.stroke()
       g.fillStyle=ivory;g.beginPath();g.arc(x+(u-x)*progress,y+(v-y)*progress,3,0,TAU);g.fill()
     }else if(k==='storm'||k==='blast'){g.globalAlpha=(1-a)*.66;g.fillRect(x-w*.078,0,w*.156,h)}
@@ -235,6 +275,7 @@ export class Field{
  }
  label(text,x,y,c){
    const g=this.ctx,ww=g.measureText(text).width+12
+   x=clamp(x,ww*.5+1,this.w-ww*.5-1)
    g.fillStyle='#111823e6';g.beginPath();g.roundRect(x-ww/2,y-8,ww,16,3);g.fill()
    g.fillStyle=c;g.fillText(text,x,y+.8)
  }

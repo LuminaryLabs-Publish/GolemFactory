@@ -1,6 +1,9 @@
 seen menu360
 seen field360
-Touch orders 46 4
+seen objective
+seen compare
+Viewport battle [ 460, 640 ]
+Touch orders 40 4
 seen works360
 seen build360
 reloaded from export tick
@@ -12,7 +15,7 @@ seen tree360
 earned research { '0': 3 }
 loss and recovery
 seen sovereign
-Boss RAF { n: 243, ms: 4109, fps: 59 } Lite
+Boss RAF { n: 235, ms: 4104, fps: 57 } Lite
 seen bosslate
 seen ending
 seen lastmap

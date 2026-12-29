@@ -22,8 +22,8 @@ async function run(){
       let tap=code=>[...document.querySelectorAll('[data-action="'+code+'"]')].at(-1)?.click()
       for(let j=0;j<18;j++){
         let t=[0,2,1,3][j%4]
-        tap('pick:'+t)
         tap('lane:'+j%3)
+        tap('pick:'+t)
         if(j===1||j===5){
           tap('works');tap('buy:'+(j===1?0:2));tap('ready')
         }
