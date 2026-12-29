@@ -1,0 +1,28 @@
+{
+  "id": "Relic",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "lore",
+      "use": "forge.lore",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "hide",
+      "use": "forge.hide",
+      "version": "1",
+      "bind": {
+        "p": "lore.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "hide.result"
+  }
+}

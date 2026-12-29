@@ -1,0 +1,36 @@
+{
+  "id": "Offensive",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "enemy",
+      "use": "forge.enemy",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "waves",
+      "use": "forge.waves",
+      "version": "1",
+      "bind": {
+        "p": "enemy.result"
+      }
+    },
+    {
+      "id": "titan",
+      "use": "forge.titan",
+      "version": "1",
+      "bind": {
+        "p": "waves.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "titan.result"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "Presentation",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "palette",
+      "use": "forge.palette",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "silhouette",
+      "use": "forge.silhouette",
+      "version": "1",
+      "bind": {
+        "p": "palette.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "silhouette.result"
+  }
+}

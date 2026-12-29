@@ -1,0 +1,21 @@
+seen menu360
+seen field360
+Touch orders 46 4
+seen works360
+seen build360
+reloaded from export tick
+import ok
+seen front
+checkpoint carried 1
+seen win
+seen tree360
+earned research { '0': 3 }
+loss and recovery
+seen sovereign
+Boss RAF { n: 243, ms: 4109, fps: 59 } Lite
+seen bosslate
+seen ending
+seen lastmap
+seen firstrelic
+Trial isolated
+PASS no external requests or uncaught runtime errors

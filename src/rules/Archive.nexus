@@ -1,0 +1,28 @@
+{
+  "id": "Archive",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "award",
+      "use": "forge.award",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "next",
+      "use": "forge.next",
+      "version": "1",
+      "bind": {
+        "p": "award.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "next.result"
+  }
+}

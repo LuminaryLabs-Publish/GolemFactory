@@ -1,0 +1,28 @@
+{
+  "id": "Evolution",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "paths",
+      "use": "forge.paths",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "talents",
+      "use": "forge.talents",
+      "version": "1",
+      "bind": {
+        "p": "paths.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "talents.result"
+  }
+}

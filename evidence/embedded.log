@@ -1,0 +1,5 @@
+Front 1 {"dialog":"Front secured","progress":"18 / 18 waves","hp":"1000","record":{"kills":40,"forged":66,"bosses":0,"ore":727,"fronts":1}}
+Front 2 {"dialog":"Front secured","progress":"16 / 16","hp":"1000","record":{"kills":79,"forged":144,"bosses":0,"ore":1577,"fronts":2}}
+Front 3 {"dialog":"Front secured","progress":"84 / 84","hp":"1000","record":{"kills":119,"forged":228,"bosses":0,"ore":2426,"fronts":3}}
+Front 4 {"dialog":null,"screen":"First Spark","record":{"kills":158,"forged":312,"bosses":0,"ore":3271,"fronts":4}}
+PASS embedded first mission from fresh save, accelerated frames, all 4 fronts. No runtime exceptions.

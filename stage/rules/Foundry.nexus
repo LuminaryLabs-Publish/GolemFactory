@@ -1,0 +1,36 @@
+{
+  "id": "Foundry",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "drill",
+      "use": "forge.drill",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "smelt",
+      "use": "forge.smelt",
+      "version": "1",
+      "bind": {
+        "p": "drill.result"
+      }
+    },
+    {
+      "id": "assemble",
+      "use": "forge.assemble",
+      "version": "1",
+      "bind": {
+        "p": "smelt.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "assemble.result"
+  }
+}

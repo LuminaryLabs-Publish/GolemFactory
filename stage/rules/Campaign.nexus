@@ -1,0 +1,36 @@
+{
+  "id": "Campaign",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "chapter",
+      "use": "forge.chapter",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "goals",
+      "use": "forge.goals",
+      "version": "1",
+      "bind": {
+        "p": "chapter.result"
+      }
+    },
+    {
+      "id": "march",
+      "use": "forge.march",
+      "version": "1",
+      "bind": {
+        "p": "goals.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "march.result"
+  }
+}

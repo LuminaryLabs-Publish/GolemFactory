@@ -1,0 +1,36 @@
+{
+  "id": "World",
+  "version": "1",
+  "inputs": {
+    "data": "object"
+  },
+  "steps": [
+    {
+      "id": "layout",
+      "use": "forge.layout",
+      "version": "1",
+      "bind": {
+        "p": "input.data"
+      }
+    },
+    {
+      "id": "veins",
+      "use": "forge.veins",
+      "version": "1",
+      "bind": {
+        "p": "layout.result"
+      }
+    },
+    {
+      "id": "weather",
+      "use": "forge.weather",
+      "version": "1",
+      "bind": {
+        "p": "veins.result"
+      }
+    }
+  ],
+  "outputs": {
+    "result": "weather.result"
+  }
+}

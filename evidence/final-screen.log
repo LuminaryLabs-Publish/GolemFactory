@@ -1,0 +1,56 @@
+auto {
+  view: [ 720, 1280 ],
+  sizes: {
+    x: 0,
+    y: 153,
+    width: 720,
+    height: 737.6875,
+    top: 153,
+    right: 720,
+    bottom: 890.6875,
+    left: 0
+  },
+  overflow: [ 720, 1280 ],
+  live: false,
+  floor: true,
+  webgl: true
+}
+auto 720x1280 RAF { frames: 91, ms: 5541.200000000001, fps: 16.42243557352198 }
+auto PASS
+fallback {
+  view: [ 720, 1280 ],
+  sizes: {
+    x: 0,
+    y: 153,
+    width: 720,
+    height: 737.6875,
+    top: 153,
+    right: 720,
+    bottom: 890.6875,
+    left: 0
+  },
+  overflow: [ 720, 1280 ],
+  live: false,
+  floor: false,
+  webgl: false
+}
+fallback 720x1280 RAF { frames: 323, ms: 5501.400000000745, fps: 58.71232777110485 }
+fallback PASS
+live {
+  view: [ 720, 1280 ],
+  sizes: {
+    x: 0,
+    y: 153,
+    width: 720,
+    height: 737.6875,
+    top: 153,
+    right: 720,
+    bottom: 890.6875,
+    left: 0
+  },
+  overflow: [ 720, 1280 ],
+  live: true,
+  floor: true,
+  webgl: true
+}
+live PASS

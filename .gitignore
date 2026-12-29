@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+atlas/
+.DS_Store
+.env
+.env.*
+
+/dist/
+/_site/

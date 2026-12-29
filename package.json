@@ -1,0 +1,19 @@
+{
+  "type": "module",
+  "name": "golem-factory",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "nexusengine": "github:LuminaryLabs-Dev/NexusEngine#c4820cd95900292ed1a704b8fbbc41e8580e0e51",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.61.1"
+  },
+  "scripts": {
+    "build": "mkdir -p artifacts && node build.mjs",
+    "checks": "npm run build && node artifacts/qa-bundle.mjs std && node artifacts/qa-bundle.mjs story && node artifacts/qa-bundle.mjs hard && esbuild systems.mjs --platform=node --bundle --loader:.nexus=json --format=esm --outfile=artifacts/systems.mjs && node artifacts/systems.mjs",
+    "bake": "mkdir -p atlas && esbuild bake.js --bundle --loader:.nexus=json --external:node:* --outfile=atlas/bake.js && node bake.cjs"
+  }
+}
